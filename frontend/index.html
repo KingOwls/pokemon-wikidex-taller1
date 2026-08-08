@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PokéData Explorer: panel interactivo de Pokémon recolectados desde WikiDex.">
+  <meta name="theme-color" content="#d92d42">
+  <title>PokéData Explorer | Taller 1</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="page-glow page-glow--one" aria-hidden="true"></div>
+  <div class="page-glow page-glow--two" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <nav class="nav shell" aria-label="Navegación principal">
+      <a class="brand" href="#top" aria-label="Ir al inicio">
+        <span class="mini-ball" aria-hidden="true"></span>
+        <span>
+          <strong>PokéData</strong>
+          <small>Explorer</small>
+        </span>
+      </a>
+
+      <div class="nav__actions">
+        <span id="apiStatus" class="connection-pill connection-pill--loading">
+          <span class="connection-pill__dot" aria-hidden="true"></span>
+          Conectando
+        </span>
+        <button id="themeButton" class="icon-button" type="button" aria-label="Cambiar tema" title="Cambiar tema">
+          <span aria-hidden="true">◐</span>
+        </button>
+      </div>
+    </nav>
+
+    <section id="top" class="hero shell">
+      <div class="hero__copy">
+        <p class="eyebrow">Taller 1 · Arquitectura end-to-end</p>
+        <h1>Una Pokédex construida con datos reales.</h1>
+        <p class="hero__lead">
+          WikiDex alimenta el scraper, la API valida la información, Supabase la conserva y este panel la convierte en una experiencia explorable.
+        </p>
+        <div class="hero__actions">
+          <a class="primary-link" href="#explorer">Explorar registros</a>
+          <button id="heroRefreshButton" class="secondary-button" type="button">Sincronizar ahora</button>
+        </div>
+      </div>
+
+      <div class="hero__visual" aria-hidden="true">
+        <div class="orbit orbit--outer"></div>
+        <div class="orbit orbit--inner"></div>
+        <div class="hero-ball"><span></span></div>
+        <span class="spark spark--one">✦</span>
+        <span class="spark spark--two">✦</span>
+        <span class="spark spark--three">•</span>
+      </div>
+    </section>
+  </header>
+
+  <main id="explorer" class="shell main-content">
+    <section class="metrics" aria-label="Resumen de datos">
+      <article class="metric-card">
+        <span class="metric-card__icon" aria-hidden="true">◉</span>
+        <div><small>Total almacenado</small><strong id="totalMetric">0</strong></div>
+      </article>
+      <article class="metric-card">
+        <span class="metric-card__icon" aria-hidden="true">⌕</span>
+        <div><small>Resultados visibles</small><strong id="visibleMetric">0</strong></div>
+      </article>
+      <article class="metric-card">
+        <span class="metric-card__icon" aria-hidden="true">◇</span>
+        <div><small>Generaciones</small><strong id="generationMetric">0</strong></div>
+      </article>
+      <article class="metric-card">
+        <span class="metric-card__icon" aria-hidden="true">✦</span>
+        <div><small>Tipos encontrados</small><strong id="typeMetric">0</strong></div>
+      </article>
+    </section>
+
+    <section class="workspace" aria-label="Explorador de Pokémon">
+      <div class="workspace__heading">
+        <div>
+          <p class="section-kicker">Base de datos</p>
+          <h2>Explorador Pokémon</h2>
+          <p id="lastUpdate" class="workspace__subtitle">Esperando la primera sincronización.</p>
+        </div>
+        <button id="refreshButton" class="refresh-button" type="button">
+          <span class="refresh-button__icon" aria-hidden="true">↻</span>
+          <span>Actualizar datos</span>
+        </button>
+      </div>
+
+      <div class="filters" aria-label="Filtros de búsqueda">
+        <label class="field field--search">
+          <span>Buscar por nombre</span>
+          <div class="input-shell">
+            <span aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" placeholder="Pikachu, Charizard, Eevee..." autocomplete="off">
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Generación</span>
+          <select id="generationFilter">
+            <option value="">Todas</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Tipo</span>
+          <select id="typeFilter">
+            <option value="">Todos</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Ordenar</span>
+          <select id="sortFilter">
+            <option value="number-asc">N.º menor a mayor</option>
+            <option value="number-desc">N.º mayor a menor</option>
+            <option value="name-asc">Nombre A-Z</option>
+            <option value="name-desc">Nombre Z-A</option>
+            <option value="generation-asc">Generación</option>
+          </select>
+        </label>
+
+        <button id="clearFiltersButton" class="ghost-button" type="button">Limpiar filtros</button>
+      </div>
+
+      <div class="results-bar">
+        <p id="statusText" aria-live="polite">Preparando consulta...</p>
+        <div class="view-switch" role="group" aria-label="Cambiar vista">
+          <button id="gridViewButton" class="view-switch__button is-active" type="button" aria-label="Vista de tarjetas" aria-pressed="true">▦</button>
+          <button id="listViewButton" class="view-switch__button" type="button" aria-label="Vista de lista" aria-pressed="false">☷</button>
+        </div>
+      </div>
+
+      <section id="errorBox" class="message message--error" hidden role="alert"></section>
+
+      <section id="loadingState" class="cards cards--loading" aria-label="Cargando Pokémon">
+        <article class="skeleton-card"></article>
+        <article class="skeleton-card"></article>
+        <article class="skeleton-card"></article>
+        <article class="skeleton-card"></article>
+      </section>
+
+      <section id="cardsContainer" class="cards" aria-label="Pokémon encontrados"></section>
+
+      <section id="emptyState" class="empty-state" hidden>
+        <div class="empty-ball" aria-hidden="true"><span></span></div>
+        <h3>No encontramos coincidencias</h3>
+        <p>Cambia el nombre, la generación o el tipo para abrir otra ruta de búsqueda.</p>
+        <button id="emptyResetButton" class="secondary-button" type="button">Restablecer filtros</button>
+      </section>
+
+      <nav id="pagination" class="pagination" hidden aria-label="Paginación de resultados">
+        <button id="previousPageButton" type="button">← Anterior</button>
+        <span id="pageIndicator">Página 1 de 1</span>
+        <button id="nextPageButton" type="button">Siguiente →</button>
+      </nav>
+    </section>
+
+    <section class="pipeline" aria-label="Flujo de arquitectura">
+      <div class="pipeline__intro">
+        <p class="section-kicker">Arquitectura</p>
+        <h2>El recorrido del dato</h2>
+        <p>Cada registro atraviesa cuatro estaciones antes de aparecer en pantalla.</p>
+      </div>
+      <ol class="pipeline__steps">
+        <li><span>01</span><strong>WikiDex</strong><small>Fuente web</small></li>
+        <li><span>02</span><strong>Python</strong><small>Scraping y JSON</small></li>
+        <li><span>03</span><strong>Node + Supabase</strong><small>Validación y persistencia</small></li>
+        <li><span>04</span><strong>Frontend</strong><small>Consulta y visualización</small></li>
+      </ol>
+    </section>
+  </main>
+
+  <dialog id="detailsDialog" class="details-dialog">
+    <button id="closeDialogButton" class="details-dialog__close" type="button" aria-label="Cerrar">×</button>
+    <div id="dialogContent"></div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <p><strong>PokéData Explorer</strong> · Proyecto académico de integración web.</p>
+      <p>Los registros enlazan a sus artículos originales en WikiDex.</p>
+    </div>
+  </footer>
+</body>
+</html>
